@@ -1,0 +1,657 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#101827">
+<title>AccessWay | Wheelchair Assistance</title>
+
+<script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+<script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+<script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+<script src="https://unpkg.com/lucide@latest"></script>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+
+<style>
+:root {
+  --bg:#f4f7fb;
+  --surface:#ffffff;
+  --text:#172033;
+  --muted:#7b879b;
+  --primary:#6257e8;
+  --primary2:#8178ff;
+  --border:#e9edf4;
+  --green:#13a779;
+  --red:#e65062;
+  --shadow:0 10px 35px rgba(30,45,80,.06);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{
+ font-family:Inter,sans-serif;background:var(--bg);
+ color:var(--text);min-height:100vh;
+ transition:.3s;
+}
+body.dark{
+ --bg:#101827;--surface:#1b2739;--text:#f1f5fc;
+ --muted:#9caac0;--border:#303d51;
+ --shadow:0 10px 35px rgba(0,0,0,.15);
+}
+button,input,select,textarea{font:inherit}
+button{cursor:pointer}
+.app{display:flex;min-height:100vh}
+.sidebar{
+ width:250px;background:var(--surface);
+ border-right:1px solid var(--border);
+ padding:28px 18px;position:fixed;inset:0 auto 0 0;
+ z-index:20;display:flex;flex-direction:column;
+}
+.logo{display:flex;align-items:center;gap:12px;padding:0 10px 35px}
+.logo-icon{
+ width:43px;height:43px;border-radius:14px;
+ background:linear-gradient(135deg,#6257e8,#938bff);
+ color:white;display:grid;place-items:center;font-size:23px;
+}
+.logo h2{font-size:20px;font-weight:800}
+.logo small{color:var(--muted);font-size:10px;letter-spacing:1px}
+.nav-label{font-size:10px;font-weight:800;color:var(--muted);
+ padding:12px 12px;letter-spacing:1.5px}
+.nav-item{
+ display:flex;align-items:center;gap:13px;padding:13px 14px;
+ margin:3px 0;border-radius:12px;color:var(--muted);
+ border:0;background:none;width:100%;text-align:left;
+ font-size:13px;font-weight:600;transition:.2s;
+}
+.nav-item:hover,.nav-item.active{
+ background:#eeedff;color:var(--primary);
+}
+.dark .nav-item:hover,.dark .nav-item.active{background:#343052}
+.nav-item span{font-size:18px}
+.sidebar-bottom{margin-top:auto}
+.help-card{
+ background:linear-gradient(135deg,#6257e8,#9189ff);
+ padding:18px;border-radius:17px;color:white;
+}
+.help-card h4{font-size:13px;margin-bottom:7px}
+.help-card p{font-size:11px;line-height:1.6;opacity:.85;margin-bottom:12px}
+.help-card button{background:white;color:#6257e8;border:0;
+ border-radius:9px;padding:10px;width:100%;font-size:11px;font-weight:800}
+.main{margin-left:250px;width:calc(100% - 250px);padding:30px 38px}
+.topbar{display:flex;justify-content:space-between;align-items:center;margin-bottom:30px}
+.topbar h1{font-size:25px;font-weight:800}
+.topbar p{font-size:12px;color:var(--muted);margin-top:6px}
+.top-actions{display:flex;align-items:center;gap:12px}
+.icon-btn{
+ background:var(--surface);border:1px solid var(--border);
+ color:var(--text);width:42px;height:42px;border-radius:12px;
+ font-size:17px;
+}
+.avatar{width:42px;height:42px;border-radius:50%;
+ background:#e8e5ff;color:var(--primary);
+ display:grid;place-items:center;font-weight:800}
+.card{background:var(--surface);border:1px solid var(--border);
+ border-radius:18px;padding:22px;box-shadow:var(--shadow)}
+.welcome{
+ background:linear-gradient(110deg,#5148d8,#8178f4);
+ color:white;padding:28px;border-radius:20px;
+ display:flex;justify-content:space-between;align-items:center;
+ overflow:hidden;position:relative;margin-bottom:23px;
+}
+.welcome h2{font-size:23px;margin-bottom:10px}
+.welcome p{font-size:12px;opacity:.85;line-height:1.7;max-width:430px}
+.welcome-art{font-size:90px;opacity:.9;margin-right:25px}
+.btn{
+ border:0;border-radius:10px;padding:12px 17px;
+ background:var(--primary);color:white;font-weight:700;
+ font-size:12px;transition:.2s;
+}
+.btn:hover{filter:brightness(1.1);transform:translateY(-1px)}
+.btn-white{background:white;color:#6257e8;margin-top:17px}
+.btn-outline{background:transparent;border:1px solid var(--border);color:var(--text)}
+.btn-danger{background:#e65062}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:22px}
+.stat{display:flex;align-items:center;gap:15px}
+.stat-icon{width:46px;height:46px;border-radius:14px;
+ display:grid;place-items:center;font-size:21px}
+.purple{background:#eeedff;color:#6257e8}
+.green{background:#e4f8ef;color:#13a779}
+.orange{background:#fff2df;color:#e59a28}
+.blue{background:#e4f3ff;color:#3699d5}
+.stat h3{font-size:22px}
+.stat p{font-size:10px;color:var(--muted);margin-top:4px}
+.section-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px}
+.section-head h3{font-size:16px}
+.section-head button{border:0;background:none;color:var(--primary);font-size:11px;font-weight:700}
+.content-grid{display:grid;grid-template-columns:1.55fr 1fr;gap:20px;margin-bottom:22px}
+#map{height:330px;border-radius:13px;z-index:1}
+.map-wrap{position:relative}
+.map-note{font-size:11px;color:var(--muted);margin-top:12px;line-height:1.6}
+.place-list{display:grid;gap:13px}
+.place{display:flex;align-items:center;gap:12px;padding:11px 0;border-bottom:1px solid var(--border)}
+.place:last-child{border:0}
+.place-icon{width:43px;height:43px;border-radius:12px;display:grid;place-items:center;font-size:21px}
+.place-info{flex:1}
+.place-info h4{font-size:12px;margin-bottom:5px}
+.place-info p{font-size:10px;color:var(--muted)}
+.tag{padding:6px 9px;border-radius:7px;background:#e4f8ef;color:#13a779;font-size:9px;font-weight:800}
+.tag.pending{background:#fff2df;color:#c88b22}
+.activity{display:grid;gap:15px}
+.activity-item{display:flex;gap:12px;align-items:center}
+.activity-icon{width:38px;height:38px;border-radius:11px;display:grid;place-items:center;background:#eeedff}
+.activity-item h4{font-size:11px}
+.activity-item p{font-size:10px;color:var(--muted);margin-top:5px}
+.page{display:none}
+.page.active{display:block;animation:fade .3s ease}
+@keyframes fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.field{margin-bottom:17px}
+.field label{display:block;font-size:11px;font-weight:700;margin-bottom:8px}
+.field input,.field select,.field textarea{
+ width:100%;padding:13px;border-radius:10px;
+ border:1px solid var(--border);background:var(--bg);
+ color:var(--text);outline:none;font-size:12px;
+}
+.field textarea{resize:vertical;min-height:100px}
+.field input:focus,.field select:focus,.field textarea:focus{border-color:var(--primary)}
+.full{grid-column:1/-1}
+.place-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:17px}
+.place-card{overflow:hidden;padding:0}
+.place-banner{height:110px;display:grid;place-items:center;font-size:42px}
+.place-body{padding:17px}
+.place-body h4{font-size:13px;margin-bottom:7px}
+.place-body p{font-size:10px;color:var(--muted);line-height:1.7}
+.place-body .btn{margin-top:13px;width:100%}
+.profile-head{display:flex;align-items:center;gap:17px;margin-bottom:24px}
+.profile-avatar{width:75px;height:75px;border-radius:20px;background:#eeedff;
+ color:var(--primary);display:grid;place-items:center;font-size:30px}
+.table{width:100%;border-collapse:collapse;font-size:11px}
+.table th,.table td{text-align:left;padding:15px 10px;border-bottom:1px solid var(--border)}
+.table th{color:var(--muted);font-size:10px}
+.emergency-box{background:#fff0f0;border:1px solid #ffdddd;border-radius:15px;padding:20px;color:#a72d3a}
+.dark .emergency-box{background:#39252e;color:#ff9aa8;border-color:#653744}
+.emergency-box h3{margin-bottom:9px}
+.emergency-box p{font-size:11px;line-height:1.7;margin-bottom:15px}
+.toast{
+ position:fixed;bottom:25px;right:25px;padding:15px 20px;
+ background:#172033;color:white;border-radius:12px;
+ font-size:12px;z-index:100;box-shadow:var(--shadow);
+ animation:fade .3s;
+}
+.mobile-menu{display:none}
+@media(max-width:1050px){
+ .stats{grid-template-columns:repeat(2,1fr)}
+ .place-grid{grid-template-columns:repeat(2,1fr)}
+ .content-grid{grid-template-columns:1fr}
+}
+@media(max-width:700px){
+ .sidebar{transform:translateX(-100%);transition:.3s}
+ .sidebar.open{transform:translateX(0)}
+ .main{margin:0;width:100%;padding:20px 15px}
+ .mobile-menu{display:block}
+ .topbar h1{font-size:19px}
+ .topbar{gap:10px}
+ .welcome{padding:22px}
+ .welcome h2{font-size:19px}
+ .welcome-art{font-size:48px;margin:0}
+ .stats{gap:10px}
+ .stat{padding:13px!important;gap:9px}
+ .stat-icon{width:36px;height:36px;font-size:16px}
+ .stat h3{font-size:18px}
+ .place-grid{grid-template-columns:1fr}
+ .form-grid{grid-template-columns:1fr}
+ .full{grid-column:auto}
+ .table{min-width:550px}
+ .table-wrap{overflow:auto}
+}
+</style>
+</head>
+
+<body>
+<div id="root"></div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script type="text/babel">
+
+const {useState,useEffect,useRef}=React;
+
+const initialPlaces=[
+ {id:1,name:"City General Hospital",type:"Hospital",address:"Main City Road",rating:4.9,icon:"🏥",color:"#e4f8ef",accessible:true,lat:24.8607,lng:67.0011},
+ {id:2,name:"Accessible Shopping Mall",type:"Shopping",address:"Central Shopping Avenue",rating:4.8,icon:"🛍️",color:"#eeedff",accessible:true,lat:24.8660,lng:67.0090},
+ {id:3,name:"Public Accessible Park",type:"Park",address:"Green Garden Street",rating:4.7,icon:"🌳",color:"#e4f8ef",accessible:true,lat:24.8540,lng:67.0120},
+ {id:4,name:"Community Health Center",type:"Healthcare",address:"Community Block",rating:4.6,icon:"🩺",color:"#e4f3ff",accessible:true,lat:24.8700,lng:66.9940},
+ {id:5,name:"Accessible Parking Zone",type:"Parking",address:"Business District",rating:4.5,icon:"🅿️",color:"#fff2df",accessible:true,lat:24.8500,lng:67.0050},
+ {id:6,name:"Public Library",type:"Education",address:"Knowledge Avenue",rating:4.8,icon:"📚",color:"#eeedff",accessible:true,lat:24.8750,lng:67.0140}
+];
+
+function App(){
+ const [page,setPage]=useState("Dashboard");
+ const [places,setPlaces]=useState(()=>JSON.parse(localStorage.getItem("aw_places"))||initialPlaces);
+ const [requests,setRequests]=useState(()=>JSON.parse(localStorage.getItem("aw_requests"))||[]);
+ const [dark,setDark]=useState(false);
+ const [menu,setMenu]=useState(false);
+ const [toast,setToast]=useState("");
+ const [search,setSearch]=useState("");
+ const [filter,setFilter]=useState("All");
+ const [profile,setProfile]=useState(()=>JSON.parse(localStorage.getItem("aw_profile"))||{name:"Alex Morgan",email:"alex@example.com",phone:"03001234567",city:"Karachi"});
+ const [selectedPlace,setSelectedPlace]=useState(null);
+ const [assistance,setAssistance]=useState({type:"Wheelchair Assistance",priority:"Normal",location:"",details:""});
+ const mapRef=useRef(null);
+ const mapInstance=useRef(null);
+
+ useEffect(()=>{
+  localStorage.setItem("aw_places",JSON.stringify(places));
+  localStorage.setItem("aw_requests",JSON.stringify(requests));
+  localStorage.setItem("aw_profile",JSON.stringify(profile));
+ },[places,requests,profile]);
+
+ useEffect(()=>{
+  document.body.classList.toggle("dark",dark);
+ },[dark]);
+
+ useEffect(()=>{
+  if(page==="Dashboard"||page==="Places"){
+   const timer=setTimeout(initMap,250);
+   return ()=>clearTimeout(timer);
+  }
+ },[page,places]);
+
+ function notify(message){
+  setToast(message);
+  setTimeout(()=>setToast(""),3000);
+ }
+
+ function initMap(){
+  if(!mapRef.current||!window.L)return;
+  if(mapInstance.current){
+   mapInstance.current.remove();
+   mapInstance.current=null;
+  }
+  const map=L.map(mapRef.current).setView([24.8607,67.0011],13);
+  mapInstance.current=map;
+  L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{
+   attribution:'&copy; OpenStreetMap contributors'
+  }).addTo(map);
+  places.forEach(place=>{
+   const marker=L.marker([place.lat,place.lng]).addTo(map);
+   marker.bindPopup(`<b>${place.icon} ${place.name}</b><br>${place.type}<br>${place.address}`);
+  });
+  setTimeout(()=>map.invalidateSize(),100);
+ }
+
+ const navigate=name=>{
+  setPage(name);
+  setMenu(false);
+  window.scrollTo(0,0);
+ };
+
+ function submitRequest(e){
+  e.preventDefault();
+  if(!assistance.location.trim()){
+   notify("Please enter your current location.");
+   return;
+  }
+  const newRequest={
+   id:Date.now(),...assistance,
+   status:"Pending",date:new Date().toLocaleString()
+  };
+  setRequests(prev=>[newRequest,...prev]);
+  setAssistance({type:"Wheelchair Assistance",priority:"Normal",location:"",details:""});
+  notify("Assistance request created successfully!");
+  navigate("My Requests");
+ }
+
+ function addPlace(e){
+  e.preventDefault();
+  const form=new FormData(e.target);
+  const newPlace={
+   id:Date.now(),
+   name:form.get("name"),
+   type:form.get("type"),
+   address:form.get("address"),
+   rating:5,icon:"📍",color:"#eeedff",
+   accessible:true,
+   lat:Number(form.get("lat"))||24.8607,
+   lng:Number(form.get("lng"))||67.0011
+  };
+  setPlaces(prev=>[...prev,newPlace]);
+  e.target.reset();
+  notify("New location added!");
+ }
+
+ const filteredPlaces=places.filter(p=>
+  (filter==="All"||p.type===filter)&&
+  (p.name+" "+p.address).toLowerCase().includes(search.toLowerCase())
+ );
+
+ const navSections=[
+  {title:"MAIN MENU",items:[
+   ["Dashboard","▦"],["Find Places","⌖"],["Request Assistance","🆘"],["My Requests","☷"]
+  ]},
+  {title:"PERSONAL",items:[
+   ["My Profile","♙"],["Emergency Support","🚨"],["Settings","⚙"]
+  ]}
+ ];
+
+ const PageHeader=({title,sub})=>(
+  <div className="topbar">
+   <div>
+    <h1>{title}</h1>
+    <p>{sub}</p>
+   </div>
+   <div className="top-actions">
+    <button className="icon-btn mobile-menu" onClick={()=>setMenu(!menu)}>☰</button>
+    <button className="icon-btn" onClick={()=>setDark(!dark)} title="Toggle theme">{dark?"☀️":"🌙"}</button>
+    <button className="icon-btn" onClick={()=>navigate("My Requests")}>🔔</button>
+    <div className="avatar">{profile.name.charAt(0).toUpperCase()}</div>
+   </div>
+  </div>
+ );
+
+ const Stat=({icon,value,label,color})=>(
+  <div className="card stat">
+   <div className={`stat-icon ${color}`}>{icon}</div>
+   <div><h3>{value}</h3><p>{label}</p></div>
+  </div>
+ );
+
+ const PlaceCard=({place})=>(
+  <div className="card place-card">
+   <div className="place-banner" style={{background:place.color}}>{place.icon}</div>
+   <div className="place-body">
+    <h4>{place.name}</h4>
+    <p>{place.type} · {place.address}</p>
+    <p style={{marginTop:8}}>⭐ {place.rating} &nbsp; · &nbsp; ♿ Accessible</p>
+    <button className="btn" onClick={()=>{setSelectedPlace(place);notify(place.name+" selected. View its location on the map.");}}>
+     View Location
+    </button>
+   </div>
+  </div>
+ );
+
+ return <div className="app">
+
+  <aside className={`sidebar ${menu?"open":""}`}>
+   <div className="logo">
+    <div className="logo-icon">♿</div>
+    <div><h2>AccessWay</h2><small>ACCESSIBILITY FIRST By M.Adeeb Ali Software Developer</small></div>
+   </div>
+
+   {navSections.map(section=><React.Fragment key={section.title}>
+    <div className="nav-label">{section.title}</div>
+    {section.items.map(([name,icon])=>
+     <button key={name} className={`nav-item ${page===name?"active":""}`}
+      onClick={()=>navigate(name)}>
+      <span>{icon}</span>{name}
+     </button>
+    )}
+   </React.Fragment>)}
+
+   <div className="sidebar-bottom">
+    <div className="help-card">
+     <h4>Need Assistance?</h4>
+     <p>Our support team is here to help you with accessibility needs.</p>
+     <button onClick={()=>navigate("Request Assistance")}>Get Support →</button>
+    </div>
+   </div>
+  </aside>
+
+  <main className="main">
+
+   {page==="Dashboard"&&<>
+    <PageHeader title="Dashboard" sub="Your accessibility companion, all in one place."/>
+    <div className="welcome">
+     <div>
+      <h2>Hello, {profile.name.split(" ")[0]}! 👋</h2>
+      <p>Welcome to AccessWay. Discover accessible places, plan comfortable journeys and get the assistance you need.</p>
+      <button className="btn btn-white" onClick={()=>navigate("Find Places")}>Explore Accessible Places →</button>
+     </div>
+     <div className="welcome-art">♿</div>
+    </div>
+
+    <div className="stats">
+     <Stat icon="📍" value={places.length} label="Accessible Places" color="purple"/>
+     <Stat icon="🆘" value={requests.length} label="Total Requests" color="green"/>
+     <Stat icon="⏳" value={requests.filter(r=>r.status==="Pending").length} label="Pending Requests" color="orange"/>
+     <Stat icon="⭐" value="4.8" label="Community Rating" color="blue"/>
+    </div>
+
+    <div className="content-grid">
+     <section className="card">
+      <div className="section-head"><h3>Explore Nearby Locations</h3>
+       <button onClick={()=>navigate("Find Places")}>View All →</button>
+      </div>
+      <div className="map-wrap"><div id="map" ref={mapRef}></div></div>
+      <p className="map-note">Map powered by OpenStreetMap. Locations are sample demonstration data, not verified accessibility listings.</p>
+     </section>
+
+     <section className="card">
+      <div className="section-head"><h3>Recommended Places</h3>
+       <button onClick={()=>navigate("Find Places")}>See All</button>
+      </div>
+      <div className="place-list">
+       {places.slice(0,4).map(p=><div className="place" key={p.id}>
+        <div className="place-icon" style={{background:p.color}}>{p.icon}</div>
+        <div className="place-info"><h4>{p.name}</h4><p>{p.type} · ⭐ {p.rating}</p></div>
+        <span className="tag">Listed</span>
+       </div>)}
+      </div>
+     </section>
+    </div>
+
+    <section className="card">
+     <div className="section-head"><h3>Recent Assistance Activity</h3>
+      <button onClick={()=>navigate("My Requests")}>View All →</button>
+     </div>
+     {requests.length===0?
+      <p style={{fontSize:12,color:"var(--muted)"}}>No assistance requests yet. Create your first request whenever you need support.</p>:
+      <div className="activity">
+       {requests.slice(0,4).map(r=><div className="activity-item" key={r.id}>
+        <div className="activity-icon">🆘</div>
+        <div style={{flex:1}}><h4>{r.type}</h4><p>{r.location} · {r.date}</p></div>
+        <span className={`tag ${r.status==="Pending"?"pending":""}`}>{r.status}</span>
+       </div>)}
+      </div>
+     }
+    </section>
+   </>}
+
+   {page==="Find Places"&&<>
+    <PageHeader title="Accessible Places" sub="Discover wheelchair-friendly locations around you."/>
+    <div className="card" style={{marginBottom:20}}>
+     <div className="form-grid">
+      <div className="field" style={{margin:0}}>
+       <label>Search locations</label>
+       <input placeholder="Search hospital, park, parking..." value={search} onChange={e=>setSearch(e.target.value)}/>
+      </div>
+      <div className="field" style={{margin:0}}>
+       <label>Filter by category</label>
+       <select value={filter} onChange={e=>setFilter(e.target.value)}>
+        <option>All</option><option>Hospital</option><option>Shopping</option>
+        <option>Park</option><option>Healthcare</option><option>Parking</option><option>Education</option>
+       </select>
+      </div>
+     </div>
+    </div>
+    <div className="section-head"><h3>{filteredPlaces.length} Locations Found</h3>
+     <button onClick={()=>navigate("Add Location")}>+ Add Location</button>
+    </div>
+    <div className="place-grid">
+     {filteredPlaces.map(p=><PlaceCard key={p.id} place={p}/>)}
+     {filteredPlaces.length===0&&<p>No locations found.</p>}
+    </div>
+    <div className="card" style={{marginTop:22}}>
+     <div className="section-head"><h3>Location Map</h3></div>
+     <div id="map" ref={mapRef}></div>
+    </div>
+   </>}
+
+   {page==="Request Assistance"&&<>
+    <PageHeader title="Request Assistance" sub="Tell us what support you need."/>
+    <div className="content-grid">
+     <section className="card">
+      <h3 style={{marginBottom:22}}>Create Assistance Request</h3>
+      <form onSubmit={submitRequest}>
+       <div className="field">
+        <label>Assistance Type *</label>
+        <select value={assistance.type} onChange={e=>setAssistance({...assistance,type:e.target.value})}>
+         <option>Wheelchair Assistance</option>
+         <option>Mobility Support</option>
+         <option>Transportation Assistance</option>
+         <option>Hospital Assistance</option>
+         <option>Personal Care Assistance</option>
+         <option>Other Support</option>
+        </select>
+       </div>
+       <div className="field">
+        <label>Priority</label>
+        <select value={assistance.priority} onChange={e=>setAssistance({...assistance,priority:e.target.value})}>
+         <option>Normal</option><option>High</option><option>Urgent</option>
+        </select>
+       </div>
+       <div className="field">
+        <label>Current Location *</label>
+        <input required placeholder="Enter your address or landmark"
+         value={assistance.location} onChange={e=>setAssistance({...assistance,location:e.target.value})}/>
+       </div>
+       <div className="field">
+        <label>Additional Details</label>
+        <textarea placeholder="Describe the assistance you need..."
+         value={assistance.details} onChange={e=>setAssistance({...assistance,details:e.target.value})}/>
+       </div>
+       <button className="btn" type="submit">Submit Assistance Request →</button>
+      </form>
+     </section>
+     <section className="card">
+      <h3 style={{marginBottom:15}}>How It Works</h3>
+      <div className="activity">
+       {[
+        ["01","Submit your request","Tell us what type of help you need."],
+        ["02","Request is recorded","Your request is saved in this demo app."],
+        ["03","Track your request","Monitor its status in My Requests."]
+       ].map(x=><div className="activity-item" key={x[0]}>
+        <div className="activity-icon">{x[0]}</div>
+        <div><h4>{x[1]}</h4><p>{x[2]}</p></div>
+       </div>)}
+      </div>
+      <div className="emergency-box" style={{marginTop:25}}>
+       <h3>🚨 Emergency?</h3>
+       <p>This demo does not dispatch emergency services. For immediate danger or urgent medical needs, contact your local emergency service directly.</p>
+       <button className="btn btn-danger" onClick={()=>navigate("Emergency Support")}>Emergency Information</button>
+      </div>
+     </section>
+    </div>
+   </>}
+
+   {page==="My Requests"&&<>
+    <PageHeader title="My Requests" sub="Track and manage your assistance requests."/>
+    <section className="card">
+     <div className="section-head"><h3>Request History</h3>
+      <button onClick={()=>navigate("Request Assistance")}>+ New Request</button>
+     </div>
+     {requests.length===0?<p style={{fontSize:12,color:"var(--muted)"}}>You have not submitted any requests yet.</p>:
+      <div className="table-wrap"><table className="table">
+       <thead><tr><th>REQUEST ID</th><th>TYPE</th><th>LOCATION</th><th>PRIORITY</th><th>STATUS</th><th>ACTION</th></tr></thead>
+       <tbody>{requests.map(r=><tr key={r.id}>
+        <td>#{String(r.id).slice(-6)}</td><td>{r.type}</td><td>{r.location}</td>
+        <td>{r.priority}</td><td><span className="tag pending">{r.status}</span></td>
+        <td><button className="btn btn-outline" onClick={()=>notify(r.details||"No additional details.")}>Details</button></td>
+       </tr>)}</tbody>
+      </table></div>
+     }
+    </section>
+   </>}
+
+   {page==="My Profile"&&<>
+    <PageHeader title="My Profile" sub="Manage your personal information."/>
+    <section className="card">
+     <div className="profile-head">
+      <div className="profile-avatar">♿</div>
+      <div><h3>{profile.name}</h3><p style={{fontSize:11,color:"var(--muted)",marginTop:5}}>AccessWay Member</p></div>
+     </div>
+     <form onSubmit={e=>{e.preventDefault();notify("Profile updated successfully!")}}>
+      <div className="form-grid">
+       <div className="field"><label>Full Name</label>
+        <input value={profile.name} onChange={e=>setProfile({...profile,name:e.target.value})}/></div>
+       <div className="field"><label>Email</label>
+        <input type="email" value={profile.email} onChange={e=>setProfile({...profile,email:e.target.value})}/></div>
+       <div className="field"><label>Phone</label>
+        <input value={profile.phone} onChange={e=>setProfile({...profile,phone:e.target.value})}/></div>
+       <div className="field"><label>City</label>
+        <input value={profile.city} onChange={e=>setProfile({...profile,city:e.target.value})}/></div>
+      </div>
+      <button className="btn">Save Profile</button>
+     </form>
+    </section>
+   </>}
+
+   {page==="Emergency Support"&&<>
+    <PageHeader title="Emergency Support" sub="Important information for urgent situations."/>
+    <div className="emergency-box">
+     <h3>🚨 Need immediate help?</h3>
+     <p>AccessWay is a demonstration application. It cannot contact emergency services, send your location, or dispatch an ambulance. If you need urgent help, call the appropriate local emergency service.</p>
+     <p><strong>Pakistan emergency contacts:</strong></p>
+     <p>Rescue 1122 — emergency rescue and ambulance services (where available).</p>
+     <p>Police — 15.</p>
+     <button className="btn btn-danger" onClick={()=>notify("Please use your phone's dialer to contact emergency services.")}>Emergency Contact Reminder</button>
+    </div>
+    <div className="card" style={{marginTop:20}}>
+     <h3 style={{marginBottom:12}}>Emergency Preparation</h3>
+     <div className="activity">
+      {["Keep emergency contact details accessible.","Carry important medical information if needed.","Inform a trusted person about your journey.","Check wheelchair and mobility equipment before travel."].map((x,i)=>
+       <div className="activity-item" key={i}><div className="activity-icon">✓</div><h4>{x}</h4></div>
+      )}
+     </div>
+    </div>
+   </>}
+
+   {page==="Settings"&&<>
+    <PageHeader title="Settings" sub="Customize your AccessWay experience."/>
+    <section className="card">
+     <h3 style={{marginBottom:20}}>Appearance</h3>
+     <div className="activity-item">
+      <div className="activity-icon">🌙</div>
+      <div style={{flex:1}}><h4>Dark Mode</h4><p>Switch between light and dark appearance.</p></div>
+      <button className="btn" onClick={()=>setDark(!dark)}>{dark?"Disable":"Enable"}</button>
+     </div>
+     <hr style={{border:0,borderTop:"1px solid var(--border)",margin:"20px 0"}}/>
+     <h3 style={{marginBottom:12}}>Data Management</h3>
+     <p style={{fontSize:11,color:"var(--muted)",marginBottom:15}}>Your demo data is stored locally in this browser.</p>
+     <button className="btn btn-danger" onClick={()=>{
+      if(confirm("Delete all your assistance requests?")){
+       setRequests([]);notify("Requests cleared.");
+      }
+     }}>Clear Assistance Requests</button>
+    </section>
+   </>}
+
+   {page==="Add Location"&&<>
+    <PageHeader title="Add Accessible Location" sub="Contribute a location to the community directory."/>
+    <section className="card">
+     <form onSubmit={addPlace}>
+      <div className="form-grid">
+       <div className="field"><label>Location Name *</label><input name="name" required placeholder="e.g. Accessible Hospital"/></div>
+       <div className="field"><label>Category *</label>
+        <select name="type"><option>Hospital</option><option>Shopping</option><option>Park</option><option>Healthcare</option><option>Parking</option><option>Education</option></select>
+       </div>
+       <div className="field full"><label>Address *</label><input name="address" required placeholder="Enter full address"/></div>
+       <div className="field"><label>Latitude</label><input name="lat" type="number" step="any" placeholder="24.8607"/></div>
+       <div className="field"><label>Longitude</label><input name="lng" type="number" step="any" placeholder="67.0011"/></div>
+      </div>
+      <button className="btn">Add Location</button>
+     </form>
+    </section>
+   </>}
+
+  </main>
+  {toast&&<div className="toast">✓ &nbsp; {toast}</div>}
+ </div>;
+}
+
+ReactDOM.createRoot(document.getElementById("root")).render(<App/>);
+
+</script>
+</body>
+</html>
